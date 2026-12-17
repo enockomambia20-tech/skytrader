@@ -37,7 +37,7 @@ window.Blockly.Blocks.payout = {
     },
     onchange: window.Blockly.Blocks.purchase.onchange,
     populatePurchaseList: window.Blockly.Blocks.purchase.populatePurchaseList,
-    enforceLimitations: window.Blockly.Blocks.purchase.enforceLimitations,
+    restricted_parents: ['before_purchase'],
 };
 
 window.Blockly.JavaScript.javascriptGenerator.forBlock.payout = block => {

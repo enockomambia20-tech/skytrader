@@ -113,11 +113,32 @@ export const getDirection = ticks => {
 
     let direction = '';
     if (length >= 2) {
-        direction = tickOld.quote < tickNew.quote ? 'rise' : direction;
-        direction = tickOld.quote > tickNew.quote ? 'fall' : direction;
+        const oldQuote = typeof tickOld === 'object' ? tickOld.quote : tickOld;
+        const newQuote = typeof tickNew === 'object' ? tickNew.quote : tickNew;
+        direction = oldQuote < newQuote ? 'rise' : direction;
+        direction = oldQuote > newQuote ? 'fall' : direction;
     }
 
     return direction;
+};
+
+export const resolveBothContractType = async (contract_type, tradeEngine) => {
+    if (contract_type !== 'both') {
+        return contract_type;
+    }
+
+    const contract_types =
+        tradeEngine.options?.contractTypes || tradeEngine.tradeOptions?.contractTypes || [];
+    if (contract_types.length < 2) {
+        return null;
+    }
+
+    const ticks = await tradeEngine.getTicks();
+    const direction = getDirection(ticks);
+
+    if (direction === 'rise') return contract_types[0];
+    if (direction === 'fall') return contract_types[1];
+    return null;
 };
 
 export const getLastDigit = tick => {
