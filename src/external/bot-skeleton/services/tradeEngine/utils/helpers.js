@@ -113,13 +113,32 @@ export const getDirection = ticks => {
 
     let direction = '';
     if (length >= 2) {
-        const oldQuote = typeof tickOld === 'object' ? tickOld.quote : tickOld;
-        const newQuote = typeof tickNew === 'object' ? tickNew.quote : tickNew;
+        const oldQuote = Number(typeof tickOld === 'object' ? tickOld.quote : tickOld);
+        const newQuote = Number(typeof tickNew === 'object' ? tickNew.quote : tickNew);
         direction = oldQuote < newQuote ? 'rise' : direction;
         direction = oldQuote > newQuote ? 'fall' : direction;
     }
 
     return direction;
+};
+
+const getMomentumDirection = (ticks, window_size = 5) => {
+    const quotes = ticks
+        .slice(-window_size)
+        .map(tick => Number(typeof tick === 'object' ? tick.quote : tick))
+        .filter(Number.isFinite);
+
+    if (quotes.length < 2) return '';
+
+    let net = 0;
+    for (let i = 1; i < quotes.length; i++) {
+        if (quotes[i] > quotes[i - 1]) net++;
+        if (quotes[i] < quotes[i - 1]) net--;
+    }
+
+    if (net > 0) return 'rise';
+    if (net < 0) return 'fall';
+    return '';
 };
 
 export const resolveBothContractType = async (contract_type, tradeEngine) => {
@@ -129,15 +148,43 @@ export const resolveBothContractType = async (contract_type, tradeEngine) => {
 
     const contract_types =
         tradeEngine.options?.contractTypes || tradeEngine.tradeOptions?.contractTypes || [];
-    if (contract_types.length < 2) {
+    if (!contract_types.includes('CALL') || !contract_types.includes('PUT')) {
         return null;
     }
 
-    const ticks = await tradeEngine.getTicks();
-    const direction = getDirection(ticks);
+    const purchase_reference = tradeEngine.getPurchaseReference();
+    const proposals = tradeEngine.data?.proposals || [];
+    const available_proposals = ['CALL', 'PUT']
+        .map(type =>
+            proposals.find(
+                proposal =>
+                    proposal.contract_type === type &&
+                    proposal.purchase_reference === purchase_reference &&
+                    !proposal.error
+            )
+        )
+        .filter(Boolean);
 
-    if (direction === 'rise') return contract_types[0];
-    if (direction === 'fall') return contract_types[1];
+    if (available_proposals.length === 1) {
+        return available_proposals[0].contract_type;
+    }
+
+    if (available_proposals.length === 2) {
+        const [rise_proposal, fall_proposal] = available_proposals;
+        const payout_rise = Number(rise_proposal.payout);
+        const payout_fall = Number(fall_proposal.payout);
+
+        // Payout compares potential returns, not the probability that a contract will win.
+        if (Number.isFinite(payout_rise) && Number.isFinite(payout_fall) && payout_rise !== payout_fall) {
+            return payout_rise > payout_fall ? 'CALL' : 'PUT';
+        }
+    }
+
+    const ticks = await tradeEngine.getTicks();
+    const direction = getMomentumDirection(ticks) || getDirection(ticks);
+
+    if (direction === 'rise') return 'CALL';
+    if (direction === 'fall') return 'PUT';
     return null;
 };
 

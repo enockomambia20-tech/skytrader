@@ -10,7 +10,19 @@ let purchase_reference;
 
 export default Engine =>
     class Purchase extends Engine {
-        async purchase(contract_type) {
+        purchase(contract_type) {
+            if (this.purchasePromise) {
+                return this.purchasePromise;
+            }
+
+            this.purchasePromise = this.purchaseContract(contract_type).finally(() => {
+                this.purchasePromise = null;
+            });
+
+            return this.purchasePromise;
+        }
+
+        async purchaseContract(contract_type) {
             // Prevent calling purchase twice
             if (this.store.getState().scope !== BEFORE_PURCHASE) {
                 return Promise.resolve();

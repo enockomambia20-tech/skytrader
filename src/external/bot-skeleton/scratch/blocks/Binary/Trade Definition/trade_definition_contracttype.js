@@ -18,7 +18,7 @@ window.Blockly.Blocks.trade_definition_contracttype = {
             colourSecondary: window.Blockly.Colours.Special1.colourSecondary,
             colourTertiary: window.Blockly.Colours.Special1.colourTertiary,
             tooltip: localize(
-                'If the contract type is “Both”, the Purchase block can automatically select Rise or Fall based on market direction.'
+                'When the contract type is “Both”, the Purchase block can select between Rise and Fall or Higher and Lower based on market direction.'
             ),
             previousStatement: null,
             nextStatement: null,
