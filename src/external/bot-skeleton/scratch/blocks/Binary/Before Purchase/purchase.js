@@ -67,7 +67,10 @@ window.Blockly.Blocks.purchase = {
             const purchase_type_list = this.getField('PURCHASE_LIST');
             const purchase_type = purchase_type_list.getValue();
             const contract_type_options = getContractTypeOptions(contract_type, trade_type);
-            if (contract_type === 'both' && this.type === 'purchase') {
+            const supports_directional_both =
+                contract_type_options.some(([, type]) => type === 'CALL') &&
+                contract_type_options.some(([, type]) => type === 'PUT');
+            if (contract_type === 'both' && this.type === 'purchase' && supports_directional_both) {
                 contract_type_options.unshift(['Both', 'both']);
             }
 
